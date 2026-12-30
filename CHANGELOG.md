@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.51
+- The plugin loads at server start again (installed in `plugins/` instead of loaded with `css_plugins load` once a map runs). `Load` read the map name before the engine had one, which threw `Global Variables not initialized yet`, and CounterStrikeSharp unloaded the plugin. The map and the players on it are now set up in `Load` only when a map is running; at server start the first map start does it.
+
 ## 0.1.50
 - Only `<name>.txt` files in `maps/<map>/` load as practices. Any other file there (e.g. `a_main.txt.new` that the plugin manager puts next to a route the customer edited, or a backup copy) used to load under the same name and break loading the map's practices.
 

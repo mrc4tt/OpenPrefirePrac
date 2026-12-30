@@ -17,7 +17,7 @@ namespace OpenPrefirePrac;
 public partial class OpenPrefirePrac : BasePlugin
 {
     public override string ModuleName => "Open Prefire Prac";
-    public override string ModuleVersion => "0.1.50";
+    public override string ModuleVersion => "0.1.51";
     public override string ModuleAuthor => "Lengran";
     public override string ModuleDescription => "A plugin for practicing prefire in CS2. https://github.com/lengran/OpenPrefirePrac";
 
@@ -117,29 +117,38 @@ public partial class OpenPrefirePrac : BasePlugin
             // OnMapStartHandler(Server.MapName);
         }
 
-        // Setup players already on the server. Runs regardless of hotReload so a
-        // cold mid-map load (css_plugins load) registers present players too,
-        // instead of needing a manual reload. Handler is idempotent.
-        foreach (var tempPlayer in Utilities.GetPlayers())
+        // Setup players already on the server and the map's practice routes. Runs regardless of
+        // hotReload, so a cold mid-map load (css_plugins load) registers present players and the
+        // running map too, instead of needing a manual reload. The handlers are idempotent.
+        //
+        // Not at server start (the plugin in plugins/, loaded before any map): the engine's
+        // globals do not exist yet, Server.MapName throws "Global Variables not initialized yet"
+        // and CounterStrikeSharp unloaded the plugin. The OnMapStart listener registered above
+        // sets the first map up then, and OnClientPutInServer the players.
+        var currentMap = "";
+        try
         {
-            if (tempPlayer == null || tempPlayer.IsBot || tempPlayer.IsHLTV)
-            {
-                continue;
-            }
-
-            OnClientPutInServerHandler(tempPlayer.Slot);
+            currentMap = Server.MapName ?? "";
+        }
+        catch (Exception)
+        {
+            currentMap = "";
         }
 
-        // Setup map and practice routes
-        // Note 20250109: 
-        //   This line is moved from inside the hotReload block to support 
-        //   mannually-unload-then-load way of loading the plugin. It seems
-        //   work okay except throwing a "Failed to load practices on map" 
-        //   during server's cold start phase so I guess I'll just leave it
-        //   here. If the cold start is found broken in any future issues, 
-        //   find another way to do this. Otherwise delete these comments 
-        //   later.
-        OnMapStartHandler(Server.MapName);
+        if (currentMap.Length > 0)
+        {
+            foreach (var tempPlayer in Utilities.GetPlayers())
+            {
+                if (tempPlayer == null || tempPlayer.IsBot || tempPlayer.IsHLTV)
+                {
+                    continue;
+                }
+
+                OnClientPutInServerHandler(tempPlayer.Slot);
+            }
+
+            OnMapStartHandler(currentMap);
+        }
 
         RegisterCommand();
 
